@@ -4,6 +4,7 @@ import os
 from fastapi.testclient import TestClient
 
 from field_voice.app import create_app
+from field_voice.signature import expected_signature
 from field_voice.desk import FieldDesk
 from field_voice.phrase import extract_output_text, phrase_reply
 from field_voice.relay import run_relay
@@ -53,6 +54,36 @@ def test_voice_webhook_is_conversation_relay_not_a_menu():
     assert "<Say" not in body
     action = client.post("/voice/action", data={"CallSid": "CA1"})
     assert "<Hangup" in action.text
+
+
+def test_signed_webhook_uses_the_public_base_not_the_proxy_url():
+    previous = {
+        "FIELD_VOICE_DEV": os.environ.get("FIELD_VOICE_DEV"),
+        "PUBLIC_BASE_URL": os.environ.get("PUBLIC_BASE_URL"),
+        "TWILIO_AUTH_TOKEN": os.environ.get("TWILIO_AUTH_TOKEN"),
+    }
+    os.environ["FIELD_VOICE_DEV"] = "0"
+    os.environ["PUBLIC_BASE_URL"] = "https://tri-countyhempresources.com/field-voice"
+    os.environ["TWILIO_AUTH_TOKEN"] = "test-token"
+    try:
+        params = {"CallSid": "CA1", "From": "+15550001111"}
+        signature = expected_signature(
+            "https://tri-countyhempresources.com/field-voice/voice",
+            params,
+            "test-token",
+        )
+        client = TestClient(create_app(FieldDesk(weather=_weather())))
+        response = client.post("/voice", data=params, headers={"X-Twilio-Signature": signature})
+        assert response.status_code == 200
+        assert "wss://tri-countyhempresources.com/field-voice/relay" in response.text
+        bad = client.post("/voice", data=params, headers={"X-Twilio-Signature": "nope"})
+        assert bad.status_code == 403
+    finally:
+        for key, value in previous.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
 
 
 def test_unsigned_webhook_is_refused_outside_dev_mode():

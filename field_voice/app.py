@@ -27,7 +27,7 @@ def create_app(desk: FieldDesk | None = None) -> FastAPI:
         settings = get_settings()
         raw = (await request.body()).decode("utf-8", errors="replace")
         params = {key: value for key, value in parse_qsl(raw, keep_blank_values=True)}
-        if not _authorized(settings, str(request.url), params, request.headers.get("X-Twilio-Signature", "")):
+        if not _authorized(settings, _public_url(settings, "/voice"), params, request.headers.get("X-Twilio-Signature", "")):
             return PlainTextResponse("forbidden", status_code=403)
         xml = conversation_relay_twiml(relay_url=settings.relay_ws_url, action_url=settings.action_url)
         return Response(content=xml, media_type="text/xml")
@@ -37,7 +37,7 @@ def create_app(desk: FieldDesk | None = None) -> FastAPI:
         settings = get_settings()
         raw = (await request.body()).decode("utf-8", errors="replace")
         params = {key: value for key, value in parse_qsl(raw, keep_blank_values=True)}
-        if not _authorized(settings, str(request.url), params, request.headers.get("X-Twilio-Signature", "")):
+        if not _authorized(settings, _public_url(settings, "/voice/action"), params, request.headers.get("X-Twilio-Signature", "")):
             return PlainTextResponse("forbidden", status_code=403)
         return Response(content=hangup_twiml(), media_type="text/xml")
 
@@ -45,7 +45,7 @@ def create_app(desk: FieldDesk | None = None) -> FastAPI:
     async def relay(socket: WebSocket) -> None:
         settings = get_settings()
         signature = socket.headers.get("x-twilio-signature", "")
-        if not _socket_allowed(settings, str(socket.url), signature):
+        if not _socket_allowed(settings, settings.relay_ws_url, signature):
             await socket.close(code=1008)
             return
         await socket.accept()
@@ -59,6 +59,11 @@ def create_app(desk: FieldDesk | None = None) -> FastAPI:
         await run_relay(receive, send, app.state.desk, settings)
 
     return app
+
+
+def _public_url(settings, path: str) -> str:
+    """Twilio signs the public URL, which a reverse proxy does not put on request.url."""
+    return settings.http_base.rstrip("/") + path
 
 
 def _authorized(settings, url: str, params: dict[str, str], signature: str) -> bool:

@@ -37,6 +37,10 @@ cp .env.example .env
 
 The tests do not call Twilio or the weather service. They use a canned forecast.
 
+## Live line
+
+The desk is on `https://tri-countyhempresources.com/field-voice/voice`. Two voice numbers currently point there: (608) 573-8123 in Poynette, and (920) 881-6970. Neither number is on the customer-care text campaign. The grower line stays on its own webhook.
+
 ## Contest wiring
 
 This repository is the agent. It does not replace an existing production voice webhook.

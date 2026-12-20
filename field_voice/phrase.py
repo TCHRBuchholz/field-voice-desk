@@ -21,7 +21,7 @@ def _post_json(url: str, body: dict, api_key: str) -> dict:
         },
         method="POST",
     )
-    with urlopen(request, timeout=4) as response:
+    with urlopen(request, timeout=8) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("model payload was not an object")
@@ -34,7 +34,7 @@ def extract_output_text(payload: dict) -> str:
         return direct.strip()
     chunks: list[str] = []
     for item in payload.get("output") or []:
-        if not isinstance(item, dict):
+        if not isinstance(item, dict) or item.get("type") == "reasoning":
             continue
         content = item.get("content")
         if isinstance(content, str) and content.strip():
@@ -72,7 +72,12 @@ def phrase_reply(
     try:
         payload = sender(
             settings.xai_base_url + "/responses",
-            {"model": settings.xai_model, "input": instruction},
+            {
+                "model": settings.xai_model,
+                "input": instruction,
+                "reasoning": {"effort": "low"},
+                "max_output_tokens": 200,
+            },
             settings.xai_api_key,
         )
         spoken = extract_output_text(payload)

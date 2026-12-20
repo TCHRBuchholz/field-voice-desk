@@ -27,7 +27,7 @@ cp .env.example .env
 
 `FIELD_VOICE_DEV=1` accepts unsigned Twilio requests so a local socket can be exercised. Set `FIELD_VOICE_DEV=0` and `TWILIO_AUTH_TOKEN` before a public hostname. The token is read from the environment and is not stored in this repo.
 
-`FIELD_VOICE_MODEL=desk` speaks the desk sentence. `auto` does the same unless `XAI_API_KEY` is set, in which case `grok-4.7` at `https://api.grok.com/v1` phrases those same facts. `grok` calls the model and falls back to the desk sentence if the call fails or takes longer than four seconds. The model phrases the desk facts. It may also map a lot the phrase list missed, and only when the caller actually said north, south, or east. It cannot invent the lot, the note, or the forecast.
+`FIELD_VOICE_MODEL=desk` speaks the desk sentence. `auto` does the same unless `XAI_API_KEY` is set, in which case `grok-4.7` at `https://api.grok.com/v1` phrases those same facts. `grok` calls the model at low reasoning effort and falls back to the desk sentence if the call fails or takes longer than eight seconds. The model phrases the desk facts. It may also map a lot the phrase list missed, and only when the caller actually said north, south, or east. It cannot invent the lot, the note, or the forecast.
 
 ## Tests
 

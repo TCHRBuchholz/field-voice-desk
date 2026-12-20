@@ -287,10 +287,19 @@ def test_phrase_uses_model_text_and_falls_back_when_the_call_fails():
     def post(url: str, body: dict, api_key: str) -> dict:
         assert url == "https://api.grok.com/v1/responses"
         assert body["model"] == "grok-4.7"
+        assert body["reasoning"] == {"effort": "low"}
         assert api_key == "test-key"
         return {"output_text": "North demo is noted."}
 
     assert phrase_reply(reply, settings, post=post) == "North demo is noted."
+    assert extract_output_text(
+        {
+            "output": [
+                {"type": "reasoning", "content": [{"text": "thinking about the lot"}]},
+                {"type": "message", "content": [{"text": "Saved."}]},
+            ]
+        }
+    ) == "Saved."
 
     def boom(url: str, body: dict, api_key: str) -> dict:
         raise OSError("down")

@@ -46,7 +46,12 @@ def resolve_unclear(
     try:
         payload = sender(
             settings.xai_base_url + "/responses",
-            {"model": settings.xai_model, "input": instruction},
+            {
+                "model": settings.xai_model,
+                "input": instruction,
+                "reasoning": {"effort": "low"},
+                "max_output_tokens": 200,
+            },
             settings.xai_api_key,
         )
         raw = extract_output_text(payload)

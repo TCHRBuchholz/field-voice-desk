@@ -20,7 +20,11 @@ def create_app(desk: FieldDesk | None = None) -> FastAPI:
 
     @app.get("/health")
     def health() -> dict:
-        return {"ok": True, "relay": "conversation-relay"}
+        settings = get_settings()
+        model = "desk"
+        if settings.xai_api_key and settings.model_mode in {"grok", "auto"}:
+            model = settings.xai_model
+        return {"ok": True, "relay": "conversation-relay", "model": model}
 
     @app.post("/voice")
     async def voice(request: Request) -> Response:

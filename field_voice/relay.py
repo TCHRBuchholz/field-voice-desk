@@ -10,6 +10,7 @@ from field_voice.desk import FieldDesk
 from field_voice.phrase import phrase_reply
 from field_voice.settings import Settings
 from field_voice.tokens import end_message, text_messages
+from field_voice.understand import resolve_unclear
 
 
 class StreamGate:
@@ -29,10 +30,17 @@ def outbound_for_prompt(
     call_sid: str,
     voice_prompt: str,
     gate: StreamGate,
+    post=None,
 ) -> list[dict]:
     gate.reset()
     reply = desk.turn(call_sid, voice_prompt)
-    spoken = phrase_reply(reply, settings)
+    if reply.facts.get("action") == "ask_lot":
+        resolved = resolve_unclear(voice_prompt, settings, post=post)
+        if resolved:
+            applied = desk.turn_resolved(call_sid, resolved["lot_key"], resolved.get("observation") or "")
+            if applied is not None:
+                reply = applied
+    spoken = phrase_reply(reply, settings, post=post)
     messages = text_messages(spoken, stopped=lambda: gate.stopped)
     if reply.end_session:
         reason = json.dumps({"reason": "caller finished"})

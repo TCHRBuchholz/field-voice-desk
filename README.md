@@ -27,7 +27,7 @@ cp .env.example .env
 
 `FIELD_VOICE_DEV=1` accepts unsigned Twilio requests so a local socket can be exercised. Set `FIELD_VOICE_DEV=0` and `TWILIO_AUTH_TOKEN` before a public hostname. The token is read from the environment and is not stored in this repo.
 
-`FIELD_VOICE_MODEL=desk` speaks the desk sentence. `auto` does the same unless `XAI_API_KEY` is set, in which case `grok-4.7` at `https://api.grok.com/v1` phrases those same facts. A failed model call speaks the desk sentence. The model is not given a way to invent the lot, the note, or the forecast.
+`FIELD_VOICE_MODEL=desk` speaks the desk sentence. `auto` does the same unless `XAI_API_KEY` is set, in which case `grok-4.7` at `https://api.grok.com/v1` phrases those same facts. `grok` calls the model and falls back to the desk sentence if the call fails or takes longer than four seconds. The model phrases the desk facts. It may also map a lot the phrase list missed, and only when the caller actually said north, south, or east. It cannot invent the lot, the note, or the forecast.
 
 ## Tests
 
@@ -43,15 +43,12 @@ The desk is on `https://tri-countyhempresources.com/field-voice/voice`. The cont
 
 ## Contest wiring
 
-This repository is the agent. It does not replace an existing production voice webhook.
+This repository is the agent. The phone number for judges is (920) 881-6970. It is voice only. The webhook is `POST https://tri-countyhempresources.com/field-voice/voice`. The business line stays on its own webhook and is not this project.
 
-- Buy or assign a second Twilio number for judges. This project does not buy one.
-- Point that number's voice webhook at `POST https://YOUR_HOST/voice` on a public `wss` host.
-- Leave any existing business number on its current webhook.
 - Conversation Relay is not available on a Twilio trial account.
-- A public git host needs this MIT license visible in the repository About field.
-- A Devpost submission and a YouTube demo are separate steps. Do not upload them from this tree.
+- This MIT license is the license for the repository.
+- A Devpost submission and a YouTube demo are separate from this tree.
 
 ## Demo script
 
-Call the contest number. After the welcome line, say: "North demo, standing water on the path." The desk should read North demo back, say that it wrote the note, and give the field forecast. Start talking while it is still speaking. Playback should stop. Then say: "Read that note back." The last line should include the standing-water note. Say "Goodbye" to end the session.
+Call (920) 881-6970. After the welcome line, say: "North demo, standing water on the path." The desk should read North demo back, say that it wrote the note, and give the field forecast. Start talking while it is still speaking. Playback should stop. Then say: "Not the north demo. South demo, a fallen branch." The desk should save the branch on South demo. Say: "Read that note back." The last line should include the branch. Say "Goodbye" to end the session.

@@ -21,7 +21,7 @@ def _post_json(url: str, body: dict, api_key: str) -> dict:
         },
         method="POST",
     )
-    with urlopen(request, timeout=20) as response:
+    with urlopen(request, timeout=4) as response:
         payload = json.loads(response.read().decode("utf-8"))
     if not isinstance(payload, dict):
         raise ValueError("model payload was not an object")
@@ -62,9 +62,10 @@ def phrase_reply(
     if not settings.xai_api_key:
         return reply.text
     instruction = (
-        "Speak one short field-desk sentence for a phone call. "
-        "Use only the facts in this JSON. Do not add places, prices, phone numbers, "
-        "or names that are not in the facts. If action is end, close the call.\n"
+        "Speak one or two short sentences for a phone field desk. "
+        "Use only the facts in this JSON. Include the lot, the observation, and the weather when they are present. "
+        "Do not add places, prices, phone numbers, or names that are not in the facts. "
+        "If action is end, close the call.\n"
         + json.dumps({"fallback": reply.text, **reply.facts}, ensure_ascii=True)
     )
     sender = post or _post_json

@@ -5,7 +5,7 @@ from __future__ import annotations
 from xml.sax.saxutils import quoteattr
 
 WELCOME = "Field desk. Name a demo lot and what you saw."
-HINTS = "north demo,south demo,east demo,weather,note,standing water"
+HINTS = "north demo,south demo,east demo,north field,south field,east field,weather,note,standing water,not,actually"
 
 
 def conversation_relay_twiml(*, relay_url: str, action_url: str) -> str:

@@ -172,6 +172,104 @@ def test_interrupt_stops_later_tokens():
     assert not any(item.get("type") == "end" for item in sent)
 
 
+def test_unclear_lot_uses_the_model_only_when_the_caller_named_it():
+    import json
+
+    from field_voice.relay import StreamGate, outbound_for_prompt
+
+    desk = FieldDesk(weather=_weather())
+    settings = Settings(
+        dev=True,
+        public_base_url="https://field-desk.example",
+        auth_token="",
+        model_mode="grok",
+        xai_api_key="test-key",
+        xai_base_url="https://api.grok.com/v1",
+        xai_model="grok-4.7",
+    )
+    calls: list[str] = []
+
+    def post(url: str, body: dict, api_key: str) -> dict:
+        calls.append(body["input"])
+        if "lot_key" in body["input"]:
+            return {
+                "output_text": json.dumps(
+                    {
+                        "lot_key": "north-demo",
+                        "evidence": "northern plot",
+                        "observation": "standing water on the path",
+                    }
+                )
+            }
+        return {"output_text": "North demo. Standing water on the path is noted."}
+
+    messages = outbound_for_prompt(
+        desk,
+        settings,
+        "CA20",
+        "The northern plot has standing water on the path",
+        StreamGate(),
+        post=post,
+    )
+    spoken = "".join(item.get("token", "") for item in messages)
+    assert "noted" in spoken
+    note = desk.notes.latest("CA20")
+    assert note is not None
+    assert note.lot_key == "north-demo"
+    assert "standing water on the path" in note.observation
+    assert len(calls) == 2
+
+    def invented(url: str, body: dict, api_key: str) -> dict:
+        if "lot_key" in body["input"]:
+            return {"output_text": json.dumps({"lot_key": "north-demo", "evidence": "high meadow", "observation": "mud"})}
+        return {"output_text": "Which lot?"}
+
+    missed = outbound_for_prompt(
+        desk,
+        settings,
+        "CA21",
+        "The high meadow has mud",
+        StreamGate(),
+        post=invented,
+    )
+    missed_text = "".join(item.get("token", "") for item in missed)
+    assert "Which lot" in missed_text
+    assert desk.notes.latest("CA21") is None
+
+    def down(url: str, body: dict, api_key: str) -> dict:
+        raise OSError("down")
+
+    failed = outbound_for_prompt(
+        desk,
+        settings,
+        "CA22",
+        "The northern plot has mud",
+        StreamGate(),
+        post=down,
+    )
+    failed_text = "".join(item.get("token", "") for item in failed)
+    assert "Which demo lot" in failed_text
+    assert desk.notes.latest("CA22") is None
+
+
+def test_desk_mode_does_not_call_the_model_for_a_missing_lot():
+    from field_voice.relay import StreamGate, outbound_for_prompt
+
+    def post(url: str, body: dict, api_key: str) -> dict:
+        raise AssertionError("desk mode must not call the model")
+
+    messages = outbound_for_prompt(
+        FieldDesk(weather=_weather()),
+        _settings(),
+        "CA23",
+        "standing water",
+        StreamGate(),
+        post=post,
+    )
+    spoken = "".join(item.get("token", "") for item in messages)
+    assert "Which demo lot" in spoken
+
+
 def test_phrase_uses_model_text_and_falls_back_when_the_call_fails():
     from field_voice.desk import DeskReply
 
